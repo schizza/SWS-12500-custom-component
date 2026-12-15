@@ -106,12 +106,11 @@ def anonymize(data):
 
 def remap_items(entities):
     """Remap items in query."""
-    items = {}
-    for item in entities:
-        if item in REMAP_ITEMS:
-            items[REMAP_ITEMS[item]] = entities[item]
-
-    return items
+    return {
+        REMAP_ITEMS[key.lower()]: value
+        for key, value in entities.items()
+        if key.lower() in REMAP_ITEMS
+    }
 
 
 def remap_wslink_items(entities):

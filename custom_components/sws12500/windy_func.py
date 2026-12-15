@@ -108,11 +108,9 @@ class WindyPush:
         if self.next_update > datetime.now():
             return False
 
-        purged_data = data.copy()
-
-        for purge in PURGE_DATA:
-            if purge in purged_data:
-                purged_data.pop(purge)
+        purged_data = {
+            key: value for key, value in data.items() if key.lower() not in PURGE_DATA
+        }
 
         if wslink:
             # WSLink -> Windy params

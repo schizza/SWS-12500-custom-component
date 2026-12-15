@@ -57,9 +57,10 @@ INVALID_CREDENTIALS: Final = [
     "_KEY",
 ]
 
+# Keys are matched case-insensitively, keep them lower-case.
 PURGE_DATA: Final = [
-    "ID",
-    "PASSWORD",
+    "id",
+    "password",
     "action",
     "rtfreq",
     "realtime",
@@ -120,6 +121,7 @@ T9_BATTERY: Final = "t9_battery"  # T9 sensors are HCHO and VOC
 T9_CONN: Final = "t9_conn"
 
 
+# Keys are matched case-insensitively, keep them lower-case.
 REMAP_ITEMS: dict[str, str] = {
     "baromin": BARO_PRESSURE,
     "tempf": OUTSIDE_TEMP,
@@ -131,10 +133,8 @@ REMAP_ITEMS: dict[str, str] = {
     "rainin": RAIN,
     "dailyrainin": DAILY_RAIN,
     "solarradiation": SOLAR_RADIATION,
-    "solarRadiation": SOLAR_RADIATION,
     "indoortempf": INDOOR_TEMP,
     "indoorhumidity": INDOOR_HUMIDITY,
-    "UV": UV,
     "uv": UV,
     "soiltempf": CH2_TEMP,
     "soilmoisture": CH2_HUMIDITY,
