@@ -8,7 +8,7 @@ This integration will listen for data from your station and passes them to respe
 ### Ecowitt support
 
 Ecowitt stations are supported as of the pre-release version
-[v2.0.0pre1](https://github.com/schizza/SWS-12500-custom-component/releases/tag/v2.0.0pre1).
+[v2.0.0pre2](https://github.com/schizza/SWS-12500-custom-component/releases/tag/v2.0.0pre2).
 You can download this pre-release in HACS under `target version`, where you can pick the exact
 version of the integration. Please be aware that this pre-release is really for testing
 purposes only.
