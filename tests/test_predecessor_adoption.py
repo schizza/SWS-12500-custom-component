@@ -27,6 +27,7 @@ from custom_components.sws12500.const import (
 from custom_components.sws12500.data import build_device_info
 from custom_components.sws12500.predecessor import (
     async_adopt_predecessor,
+    inherit_predecessor_options,
     update_predecessor_adoption_issue,
 )
 from homeassistant.const import ATTR_RESTORED, STATE_UNAVAILABLE, STATE_UNKNOWN
@@ -826,3 +827,17 @@ async def test_same_domain_short_circuits(hass: HomeAssistant) -> None:
     assert not result.attempted
     assert registry.async_get(ours.entity_id) is not None
     assert hass.config_entries.async_get_entry(entry.entry_id) is not None
+
+
+async def test_no_predecessor_entry_inherits_no_options(hass: HomeAssistant) -> None:
+    """A fresh install has nothing to inherit from, and must be left exactly as entered.
+
+    This is the common case once the rename has happened: the predecessor domain is a
+    different one, but this user never had it installed.
+    """
+    options = {"API_ID": "id", POCASI_CZ_ENABLED_LEGACY: True}
+    entry = MockConfigEntry(domain=DOMAIN, options=dict(options))
+    entry.add_to_hass(hass)
+
+    assert inherit_predecessor_options(hass, entry, predecessor_domain=OLD_DOMAIN) is False
+    assert dict(entry.options) == options
