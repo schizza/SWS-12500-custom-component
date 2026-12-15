@@ -175,14 +175,16 @@ class PocasiPush:
             }
             make_request = partial(session.post, request_url, params=params, data=_data, timeout=timeout)
         else:
-            if mode == "WSLINK":
-                _data["wsid"] = _api_id
-                _data["wspw"] = _api_key
-                request_url = f"{POCASI_CZ_URL}{WSLINK_URL}"
-            else:
-                _data["ID"] = _api_id
-                _data["PASSWORD"] = _api_key
-                request_url = f"{POCASI_CZ_URL}{DEFAULT_URL}"
+            # The readings are forwarded as the station sent them, but its credentials
+            # are replaced with ours. Field names are matched case-insensitively at
+            # ingress, so the station's pair can arrive in any spelling - drop every
+            # one of them, or `password` would travel upstream next to `PASSWORD`.
+            id_param, pw_param = ("wsid", "wspw") if mode == "WSLINK" else ("ID", "PASSWORD")
+            station_credentials = {id_param.lower(), pw_param.lower()}
+            _data = {key: value for key, value in _data.items() if key.lower() not in station_credentials}
+            _data[id_param] = _api_id
+            _data[pw_param] = _api_key
+            request_url = f"{POCASI_CZ_URL}{WSLINK_URL if mode == 'WSLINK' else DEFAULT_URL}"
 
             make_request = partial(session.get, request_url, params=_data, timeout=timeout)
 

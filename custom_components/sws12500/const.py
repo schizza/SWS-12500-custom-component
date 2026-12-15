@@ -151,22 +151,25 @@ HEALTH_URL = "/station/health"
 # PWS specific constants
 DEFAULT_URL = "/weatherstation/updateweatherstation.php"
 
-PURGE_DATA: Final = [
-    "ID",
-    "PASSWORD",
-    "wsid",
-    "wspw",
-    "passkey",
-    "PASSKEY",
-    "action",
-    "rtfreq",
-    "realtime",
-    "dateutc",
-    "solarradiation",
-    "indoortempf",
-    "indoorhumidity",
-    "dailyrainin",
-]
+# Field names are matched case-insensitively (see `utils.normalize_keys`), so every key
+# here has to be lower-case - an upper-case letter could never match.
+PURGE_DATA: Final[frozenset[str]] = frozenset(
+    {
+        "id",
+        "password",
+        "wsid",
+        "wspw",
+        "passkey",
+        "action",
+        "rtfreq",
+        "realtime",
+        "dateutc",
+        "solarradiation",
+        "indoortempf",
+        "indoorhumidity",
+        "dailyrainin",
+    }
+)
 
 """NOTE: These are sensors that should be available with PWS protocol according to https://support.weather.com/s/article/PWS-Upload-Protocol?language=en_US:
 
@@ -200,6 +203,8 @@ AqPM10 - PM10 mass - PM10 mass
 AqOZONE - Ozone - ppb
 
 """
+# Lower-case keys only: the payload is normalized by `utils.normalize_keys` before the
+# lookup, so one entry covers every spelling a station uses (`UV`, `uv`, ...).
 REMAP_ITEMS: dict[str, str] = {
     "baromin": BARO_PRESSURE,
     "tempf": OUTSIDE_TEMP,
@@ -213,7 +218,7 @@ REMAP_ITEMS: dict[str, str] = {
     "solarradiation": SOLAR_RADIATION,
     "indoortempf": INDOOR_TEMP,
     "indoorhumidity": INDOOR_HUMIDITY,
-    "UV": UV,
+    "uv": UV,
     "soiltempf": CH2_TEMP,
     "soilmoisture": CH2_HUMIDITY,
     "soiltemp2f": CH3_TEMP,
@@ -362,7 +367,7 @@ WINDY_UNEXPECTED: Final = (
 )
 
 
-
+# Lower-case keys only, for the same reason as `REMAP_ITEMS`.
 REMAP_WSLINK_ITEMS: dict[str, str] = {
     "intem": INDOOR_TEMP,
     "inhum": INDOOR_HUMIDITY,
@@ -635,4 +640,3 @@ class UnitOfBat(StrEnum):
     LOW = "low"
     NORMAL = "normal"
     UNKNOWN = "drained"
-

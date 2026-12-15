@@ -192,9 +192,11 @@ async def test_push_data_to_windy_purges_data_and_sets_auth(monkeypatch, hass):
     assert len(session.calls) == 1
     call = session.calls[0]
     assert call["url"] == WINDY_URL
-    # Purged keys removed
-    for k in PURGE_DATA:
+    # Purged keys removed. `id` is purged like the rest and then set again to the
+    # Windy station id, so it is the one name that reappears - with our value.
+    for k in PURGE_DATA - {"id"}:
         assert k not in call["params"]
+    assert "x" not in call["params"].values()
     # Added keys
     assert call["params"]["id"] == entry.options[WINDY_STATION_ID]
     assert call["params"]["time"] == "now"

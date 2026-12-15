@@ -15,10 +15,11 @@ def test_anonymize_masks_all_known_secrets() -> None:
         "wspw": "wp",
         "passkey": "ecowitt-secret",
         "PASSKEY": "ecowitt-secret",
+        "PAS": "pocasi-secret",
         "tempf": "68",
     }
     out = anonymize(raw)
-    for key in ("ID", "PASSWORD", "wsid", "wspw", "passkey", "PASSKEY"):
+    for key in ("ID", "PASSWORD", "wsid", "wspw", "passkey", "PASSKEY", "PAS"):
         assert out[key] == "***"
     # Non-secret values pass through unchanged.
     assert out["tempf"] == "68"

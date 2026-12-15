@@ -125,6 +125,12 @@ sensors trigger a notification in Home Assistant and are added to the entity lis
 automatically. Only the fields your station actually sends are created, so an entry never
 shows entities for probes you do not own.
 
+Field names sent over the PWS / Weather Underground and WSLink protocols are matched regardless of letter case.
+Stations and firmware versions do not agree on the spelling of the same field: one sends `UV`, another `uv`, one `solarradiation`, another `solarRadiation`.
+All of these end up in the same sensor, so a firmware update that changes the spelling no longer leaves a sensor empty.
+The same applies to the names of the credential parameters (`ID` / `PASSWORD`, `wsid` / `wspw`).
+Their values are still compared exactly, so the ID and KEY you enter must match the station character for character.
+
 ### WSLink — complete API coverage
 
 **Every measurement the WSLink data upload API (v0.6) defines is implemented**, across all

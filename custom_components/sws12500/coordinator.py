@@ -53,6 +53,7 @@ from .utils import (
     channel_types,
     check_disabled,
     loaded_sensors,
+    normalize_keys,
     remap_items,
     remap_wslink_items,
     translated_notification,
@@ -107,7 +108,9 @@ class WeatherDataUpdateCoordinator(DataUpdateCoordinator):
         Raises HTTPUnauthorized (missing/empty/wrong credentials) or IncorrectDataError
         (integration not configured); returns None on success.
         """
-        id_key, pw_key = ("wsid", "wspw") if wslink else ("ID", "PASSWORD")
+        # `data` is normalized by `normalize_keys`, hence the lower-case parameter names.
+        # Only the names are case-insensitive - the values are still compared exactly.
+        id_key, pw_key = ("wsid", "wspw") if wslink else ("id", "password")
 
         if id_key not in data or pw_key not in data:
             _LOGGER.error("Invalid request. No security data provided!")
@@ -294,17 +297,21 @@ class WeatherDataUpdateCoordinator(DataUpdateCoordinator):
         get_data = webdata.query
         post_data = await webdata.post()
         data: dict[str, Any] = {**dict(get_data), **dict(post_data)}
+        # Everything we read ourselves goes through `payload`, so field names match
+        # regardless of how the station spells them. `data` stays verbatim for Pocasi
+        # Meteo and the dev log - what the station sent is what gets passed on.
+        payload = normalize_keys(data)
 
         health = self._health_coordinator()
 
-        self._validate_credentials(data, webdata, wslink=_wslink, health=health)
+        self._validate_credentials(payload, webdata, wslink=_wslink, health=health)
 
-        remaped_items: dict[str, str] = remap_wslink_items(data) if _wslink else remap_items(data)
+        remaped_items: dict[str, str] = remap_wslink_items(payload) if _wslink else remap_items(payload)
 
         # The probe type per channel is not a reading, so it is not remapped - but a
         # sensor created later needs it to tell soil moisture from air humidity.
         if _wslink:
-            await self._persist_channel_types(data)
+            await self._persist_channel_types(payload)
 
         if sensors := check_disabled(remaped_items, self.config):
             # Resolve each sensor's display name once (the previous comprehension
@@ -358,7 +365,8 @@ class WeatherDataUpdateCoordinator(DataUpdateCoordinator):
         _pocasi_enabled = checked_or(self.config.options.get(POCASI_CZ_ENABLED), bool, False)
 
         if _windy_enabled:
-            await self.windy.push_data_to_windy(data, "wslink" if _wslink else "pws")
+            # Windy's own vocabulary is lower-case, so it gets the normalized payload.
+            await self.windy.push_data_to_windy(payload, "wslink" if _wslink else "pws")
 
         if _pocasi_enabled:
             await self.pocasi.push_data_to_server(data, "WSLINK" if _wslink else "WU")

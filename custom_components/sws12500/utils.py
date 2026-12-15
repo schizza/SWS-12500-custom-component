@@ -13,6 +13,7 @@ Keeping these concerns in one place avoids duplicating logic in the webhook hand
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import logging
 import math
 from typing import Any, Final
@@ -48,6 +49,10 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# Payload fields that carry a credential, in lower case. Shared by `anonymize` and the
+# forwarders, which must never pass the station's own credentials upstream.
+SECRET_FIELDS: Final[frozenset[str]] = frozenset({"id", "password", "pas", "wsid", "wspw", "passkey"})
 
 
 async def translations(
@@ -118,10 +123,24 @@ def anonymize(
     - Keep all keys, but mask sensitive values.
     - Do not raise on unexpected/missing keys.
     """
-    # `PAS` is Pocasi Meteo's Ecowitt password parameter (not a typo for PASS).
-    secrets = {"ID", "PASSWORD", "PAS", "wsid", "wspw", "passkey", "PASSKEY"}
+    # `pas` is Pocasi Meteo's Ecowitt password parameter (not a typo for pass).
+    # Compared in lower case: stations are matched case-insensitively, so a credential
+    # can arrive as `PASSWORD`, `password` or anything in between.
+    return {k: ("***" if k.lower() in SECRET_FIELDS else v) for k, v in data.items()}
 
-    return {k: ("***" if k in secrets else v) for k, v in data.items()}
+
+def normalize_keys(data: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the payload with lower-cased field names.
+
+    Stations disagree on the spelling of the same field (`UV` vs `uv`, `solarradiation`
+    vs `solarRadiation`), and a firmware update can change it. Every lookup table in
+    `const.py` is lower-case, so normalizing once at ingress makes all of them
+    case-insensitive instead of growing an entry per spelling.
+
+    Only the names are touched, never the values. If a payload carries the same field
+    twice in different spellings, the last one wins.
+    """
+    return {key.lower(): value for key, value in data.items()}
 
 
 def remap_items(entities: dict[str, str]) -> dict[str, str]:
@@ -130,12 +149,17 @@ def remap_items(entities: dict[str, str]) -> dict[str, str]:
     The station sends short/legacy field names (e.g. "tempf", "humidity"). Internally we use
     stable keys from `const.py` (e.g. "outside_temp", "outside_humidity"). This function produces
     a normalized dict that the rest of the integration can work with.
+
+    Expects a payload already passed through `normalize_keys`: `REMAP_ITEMS` is lower-case only.
     """
     return {REMAP_ITEMS[key]: value for key, value in entities.items() if key in REMAP_ITEMS}
 
 
 def remap_wslink_items(entities: dict[str, str]) -> dict[str, str]:
-    """Remap items in query for WSLink API."""
+    """Remap items in query for WSLink API.
+
+    Expects a payload already passed through `normalize_keys`, like `remap_items`.
+    """
     items: dict[str, str] = {}
     for item, value in entities.items():
         if item in REMAP_WSLINK_ITEMS:
@@ -252,8 +276,6 @@ def battery_level(battery: Any) -> UnitOfBat:
         return UnitOfBat.UNKNOWN
 
     return level_map.get(vi, UnitOfBat.UNKNOWN)
-
-
 
 
 def fahrenheit_to_celsius(fahrenheit: float) -> float:

@@ -252,7 +252,9 @@ class WindyPush:
         # `indoortempf`, WSLink `t1solrad` -> `solarradiation` - would otherwise slip
         # through to Windy unnoticed.
         converted = self._to_pws(data.copy(), source)
-        purged_data = {key: value for key, value in converted.items() if key not in PURGE_DATA}
+        # Lower-cased here as well, so the purge holds for any caller - not only for
+        # the webhook handler, which already hands over a normalized payload.
+        purged_data = {key: value for key, value in converted.items() if key.lower() not in PURGE_DATA}
 
         request_url = f"{WINDY_URL}"
 

@@ -392,12 +392,11 @@ def test_ecowitt_to_windy_produces_names_the_wu_pipeline_knows() -> None:
     """The translated names must be the ones a real PWS station sends.
 
     That is what makes the Windy forward work: it is the already-proven path, so the
-    output is pinned against the integration's own WU parser rather than guessed. `uv`
-    is the documented exception - Windy's own spelling, see the table's comment.
+    output is pinned against the integration's own WU parser rather than guessed.
     """
     from custom_components.sws12500.const import REMAP_ITEMS
     from custom_components.sws12500.utils import remap_ecowitt_to_windy
 
     translated = remap_ecowitt_to_windy(ECOWITT_PAYLOAD)
-    unknown = set(translated) - set(REMAP_ITEMS) - {"dateutc", "uv"}
+    unknown = set(translated) - set(REMAP_ITEMS) - {"dateutc"}
     assert not unknown, f"field names neither protocol defines: {sorted(unknown)}"
